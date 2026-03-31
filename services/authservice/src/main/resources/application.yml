@@ -1,0 +1,22 @@
+spring:
+  application:
+    name: auth-service
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+eureka:
+  client:
+    service-url:
+      default-Zone: ${EUREKA_CLIENT_SERVICE_DEFAULT_ZONE:http://localhost:8761/eureka}
+
+
+jwt:
+  secret: ${JWT_SECRET:ZGV2ZWxvcG1lbnQtb25seS1qd3Qtc2VjcmV0LWNoYW5nZS1tZQ==}
+
+server:
+  port: 8000
+
+userservice:
+  url: ${USERSERVICE_URL:http://localhost:8001/users}
+
