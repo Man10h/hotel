@@ -1,54 +1,91 @@
-# Frontend
+﻿# StayEase Frontend
 
-## Overview
+Frontend Booking-style application built with React + Vite + TypeScript + TailwindCSS.
 
-This is the frontend module of the microservices system. It provides the user interface and communicates with backend services through the API Gateway.
+## Features
+
+- User auth: register, login, logout
+- Profile: view and update
+- Rooms: list, search/filter, detail
+- Booking: create, update, cancel, checkout link
+- Admin: dashboard, room CRUD
+- Cloudinary image upload (unsigned preset)
+- Role-protected routing for USER/ADMIN
+- Dockerized production build
 
 ## Tech Stack
 
-| Component        | Choice               |
-|------------------|----------------------|
-| Framework        | *(e.g., React, Vue, Angular, Svelte, plain HTML/JS)* |
-| Styling          | *(e.g., CSS, Tailwind, Bootstrap, Material UI)*       |
-| Package Manager  | *(e.g., npm, yarn, pnpm)*                             |
-| Build Tool       | *(e.g., Vite, Webpack, esbuild)*                      |
+- React 18 + Vite 5 + TypeScript
+- TailwindCSS
+- Axios
+- React Router DOM
+- Zustand
 
-## Getting Started
+## Setup
+
+1. Install dependencies
 
 ```bash
-# From project root
-docker compose up frontend --build
+npm install
+```
 
-# Or run locally (adapt to your stack)
-cd src/
-# npm install && npm run dev
-# yarn && yarn dev
+2. Create env file
+
+```bash
+cp .env.example .env
+```
+
+3. Update `.env` values
+
+```env
+VITE_API_BASE_URL=http://localhost:8080
+VITE_CLOUDINARY_CLOUD_NAME=djuq2enmy
+VITE_CLOUDINARY_UPLOAD_PRESET=unsigned_preset
+```
+
+Note: Never expose `CLOUDINARY_API_SECRET` in frontend code.
+
+4. Run development
+
+```bash
+npm run dev
+```
+
+5. Build production
+
+```bash
+npm run build
+```
+
+## Docker
+
+Build image:
+
+```bash
+docker build -t booking-clone .
+```
+
+Run container:
+
+```bash
+docker run -p 3000:80 booking-clone
 ```
 
 ## Project Structure
 
+```text
+src/
+├── components/
+├── hooks/
+├── layouts/
+├── pages/
+│   ├── auth/
+│   ├── user/
+│   └── admin/
+├── routes/
+├── services/
+├── store/
+├── styles/
+├── types/
+└── App.tsx
 ```
-frontend/
-├── Dockerfile
-├── readme.md
-└── src/           # Your source code goes here
-```
-
-## Environment Variables
-
-| Variable       | Description                | Default                  |
-|----------------|----------------------------|--------------------------|
-| `API_BASE_URL` | URL of the API Gateway     | `http://localhost:8080`  |
-
-## Build for Production
-
-```bash
-# Example:
-# npm run build
-# yarn build
-```
-
-## Notes
-
-- All API calls should go through the **API Gateway** (`gateway`), not directly to individual services.
-- Configure proxy or API base URL to point to the gateway.

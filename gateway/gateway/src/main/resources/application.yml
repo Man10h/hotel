@@ -14,8 +14,8 @@ server:
 jwt:
   secret: ${JWT_SECRET:ZGV2ZWxvcG1lbnQtb25seS1qd3Qtc2VjcmV0LWNoYW5nZS1tZQ==}
 
-frontend: http://localhost:8080
+frontend: ${FRONTEND:http://localhost:3000/}
 
 authservice:
-  url: http://localhost:8000
+  url: ${AUTHSERVICE_URL:http://localhost:8000}
 

@@ -25,7 +25,7 @@ public class FilterChainConfig {
             .authorizeHttpRequests(
                 request -> request
                     .requestMatchers("/users/login", "/users/register", "/users/check").permitAll()
-                    .requestMatchers("/users/profile").hasAuthority("ROLE_USER")
+                    .requestMatchers("/users/profile").hasAnyAuthority("ROLE_USER", "ROLE_ADMIN")
                     .anyRequest().authenticated()
             );
         return http.build();

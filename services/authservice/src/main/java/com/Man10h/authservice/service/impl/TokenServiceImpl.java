@@ -18,9 +18,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
-import java.util.Collections;
+import java.util.Arrays;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -30,31 +32,34 @@ public class TokenServiceImpl implements TokenService {
 
     @Override
     public String generateToken(UserResponse userResponse) {
-        JWSHeader header = new JWSHeader(JWSAlgorithm.HS256);
         JWTClaimsSet claim = new JWTClaimsSet.Builder()
             .subject(userResponse.id())
             .expirationTime(new Date(new Date().getTime() + 60 * 60 * 1000))
             .claim("email", userResponse.email())
-            .claim("roles", Collections.singletonList("ROLE_" + userResponse.role()))
+            .claim("roles", List.of("ROLE_" + userResponse.role()))
+            .claim("scope", List.of())
+            .claim("token_type", "user")
             .build();
-        SignedJWT signedJWT = new SignedJWT(header, claim);
-        try{
-            JWSSigner signer = new MACSigner(secretKey);
-            signedJWT.sign(signer);
-            return signedJWT.serialize();
-        } catch (Exception e) {
-            throw new GlobalException(e.getMessage());
-        }
+        return signClaims(claim);
     }
 
-
+    @Override
+    public String generateServiceToken(String clientId, List<String> scopes, long expiresInSeconds) {
+        JWTClaimsSet claim = new JWTClaimsSet.Builder()
+            .subject(clientId)
+            .expirationTime(new Date(new Date().getTime() + expiresInSeconds * 1000))
+            .claim("roles", List.of("ROLE_SERVICE"))
+            .claim("scope", scopes)
+            .claim("token_type", "service")
+            .build();
+        return signClaims(claim);
+    }
 
     @Override
     public Boolean validate(String token) {
         try{
             JWSVerifier verifier = new MACVerifier(secretKey);
             SignedJWT signedJWT = SignedJWT.parse(token);
-            boolean x = signedJWT.verify(verifier) && new Date().before(signedJWT.getJWTClaimsSet().getExpirationTime());
             return signedJWT.verify(verifier) && new Date().before(signedJWT.getJWTClaimsSet().getExpirationTime());
         } catch (Exception e) {
             throw new GlobalException(e.getMessage());
@@ -67,14 +72,55 @@ public class TokenServiceImpl implements TokenService {
             if(validate(token)){
                 SignedJWT signedJWT = SignedJWT.parse(token);
                 String userId = signedJWT.getJWTClaimsSet().getSubject();
-                List<String> roles = (List<String>) signedJWT.getJWTClaimsSet().getClaim("roles");
+                List<String> roles = extractStringListClaim(signedJWT.getJWTClaimsSet().getClaim("roles"));
+                List<String> scopes = extractStringListClaim(signedJWT.getJWTClaimsSet().getClaim("scope"));
                 String email = (String) signedJWT.getJWTClaimsSet().getClaim("email");
-                return new ClaimsResponse(userId, email, roles);
+                return new ClaimsResponse(userId, email, roles, scopes);
             }
             throw new AuthenticationFailedException("Invalid token");
-
+        } catch (AuthenticationFailedException e) {
+            throw e;
         } catch (Exception e) {
             throw new GlobalException(e.getMessage());
         }
+    }
+
+    private String signClaims(JWTClaimsSet claimsSet) {
+        JWSHeader header = new JWSHeader(JWSAlgorithm.HS256);
+        SignedJWT signedJWT = new SignedJWT(header, claimsSet);
+        try{
+            JWSSigner signer = new MACSigner(secretKey);
+            signedJWT.sign(signer);
+            return signedJWT.serialize();
+        } catch (Exception e) {
+            throw new GlobalException(e.getMessage());
+        }
+    }
+
+    private List<String> extractStringListClaim(Object claimValue) {
+        if (claimValue == null) {
+            return List.of();
+        }
+
+        if (claimValue instanceof List<?> claimList) {
+            return claimList.stream()
+                .filter(Objects::nonNull)
+                .map(Object::toString)
+                .filter(value -> !value.isBlank())
+                .collect(Collectors.toList());
+        }
+
+        if (claimValue instanceof String claimString) {
+            if (claimString.isBlank()) {
+                return List.of();
+            }
+
+            return Arrays.stream(claimString.split("[,\\s]+"))
+                .map(String::trim)
+                .filter(value -> !value.isBlank())
+                .collect(Collectors.toList());
+        }
+
+        return List.of();
     }
 }

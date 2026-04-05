@@ -1,39 +1,20 @@
-# ==============================================
-# Frontend — Dockerfile
-# Replace this template with your actual setup
-# ==============================================
-#
-# Examples for common frontend frameworks:
-#
-# ── React / Vue / Angular (Node-based) ──
-# FROM node:20-alpine AS builder
-# WORKDIR /app
-# COPY package*.json ./
-# RUN npm ci
-# COPY . .
-# RUN npm run build
-#
-# FROM nginx:alpine
-# COPY --from=builder /app/dist /usr/share/nginx/html
-# EXPOSE 3000
-# CMD ["nginx", "-g", "daemon off;"]
-#
-# ── Simple static site ──
-# FROM nginx:alpine
-# COPY src/ /usr/share/nginx/html
-# EXPOSE 3000
-# CMD ["nginx", "-g", "daemon off;"]
-#
-# ── Next.js / Nuxt.js (SSR) ──
-# FROM node:20-alpine
-# WORKDIR /app
-# COPY package*.json ./
-# RUN npm ci
-# COPY . .
-# RUN npm run build
-# EXPOSE 3000
-# CMD ["npm", "start"]
+﻿FROM node:20-alpine AS build
 
-# TODO: Uncomment one of the examples above and adapt it,
-#       or write your own Dockerfile for your chosen stack.
-FROM scratch
+WORKDIR /app
+COPY package*.json ./
+RUN npm install
+
+COPY . .
+ARG VITE_API_BASE_URL
+ARG VITE_CLOUDINARY_CLOUD_NAME
+ARG VITE_CLOUDINARY_UPLOAD_PRESET
+ENV VITE_API_BASE_URL=$VITE_API_BASE_URL
+ENV VITE_CLOUDINARY_CLOUD_NAME=$VITE_CLOUDINARY_CLOUD_NAME
+ENV VITE_CLOUDINARY_UPLOAD_PRESET=$VITE_CLOUDINARY_UPLOAD_PRESET
+RUN npm run build
+
+FROM nginx:1.27-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+
+EXPOSE 80
+CMD ["nginx", "-g", "daemon off;"]

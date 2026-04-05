@@ -1,0 +1,68 @@
+spring:
+  application:
+    name: payment-service
+
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:mysql://localhost:3306/payment_service}
+    username: ${SPRING_DATASOURCE_USERNAME:root}
+    password: ${SPRING_DATASOURCE_PASSWORD:Manh2004}
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+
+  kafka:
+    bootstrap-servers: ${KAFKA_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.apache.kafka.common.serialization.StringSerializer
+      acks: all
+      retries: 3
+      properties:
+        enable.idempotence: true
+        max.in.flight.requests.per.connection: 1
+
+    consumer:
+      group-id: room-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      enable-auto-commit: false
+
+kafka:
+  topics:
+    booking-created: booking.created
+    booking-confirmed: booking.confirmed
+    booking-cancelled: booking.cancelled
+
+    payment-success: payment.success
+    payment-failed: payment.failed
+
+eureka:
+  client:
+    service-url:
+      defaultZone: ${EUREKA_CLIENT_SERVICE_DEFAULT_ZONE:http://localhost:8761/eureka}
+
+vnpay:
+  tmnCode: ${VNPAY_TMN_CODE:default}
+  hashSecret: ${VNPAY_HASH_SECRET:default}
+  paymentUrl: ${VNPAY_PAYMENT_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
+  queryUrl: ${VNPAY_QUERY_URL:https://sandbox.vnpayment.vn/merchant_webapi/merchant.html}
+  returnUrl: ${VNPAY_RETURN_URL:http://localhost:3000/payment/result}
+  ipnUrl: ${VNPAY_IPN_URL:https://your-domain.com/api/payments/vnpay-ipn}
+  expireMinutes: ${VNPAY_EXPIRE_MINUTES:15}
+
+bookingservice:
+  url: ${BOOKING_URL:http://localhost:8080}
+
+authservice:
+  url: ${AUTHSERVICE_URL:http://localhost:8000}
+
+payment:
+  service-auth:
+    client-id: ${PAYMENT_SERVICE_CLIENT_ID:payment-service}
+    client-secret: ${PAYMENT_SERVICE_CLIENT_SECRET:payment-service-secret}
+    scope: ${PAYMENT_SERVICE_SCOPE:booking.read}
+
+server:
+  port: 8004

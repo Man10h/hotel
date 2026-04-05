@@ -1,0 +1,23 @@
+package com.Man10h.bookingservice.model.entity;
+
+public enum SagaStatus {
+    STARTED,
+    ROOM_RESERVED,
+    PAYMENT_DONE,
+    COMPLETED,
+
+    MODIFY_STARTED,
+    NEW_ROOM_RESERVED,
+    OLD_ROOM_RELEASED,
+    ROOM_RELEASED,
+    MODIFY_COMPLETED,
+    MODIFY_FAILED,
+
+    CANCEL_STARTED,
+    CANCEL_COMPLETED,
+    CANCEL_FAILED,
+
+    COMPENSATING,
+    COMPENSATED,
+    FAILED
+}

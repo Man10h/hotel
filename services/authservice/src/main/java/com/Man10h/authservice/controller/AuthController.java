@@ -1,9 +1,11 @@
 package com.Man10h.authservice.controller;
 
 
+import com.Man10h.authservice.model.request.ServiceTokenRequest;
 import com.Man10h.authservice.model.request.UserLoginRequest;
 import com.Man10h.authservice.model.request.UserRegisterRequest;
 import com.Man10h.authservice.model.response.ClaimsResponse;
+import com.Man10h.authservice.model.response.ServiceTokenResponse;
 import com.Man10h.authservice.service.AuthService;
 import com.Man10h.authservice.service.TokenService;
 
@@ -34,5 +36,11 @@ public class AuthController {
         authService.register(userRegisterRequest);
         return ResponseEntity.ok().build();
     }
+
+    @PostMapping("/service-token")
+    public ResponseEntity<ServiceTokenResponse> issueServiceToken(@RequestBody ServiceTokenRequest request) {
+        return ResponseEntity.ok(authService.issueServiceToken(request));
+    }
+
 
 }

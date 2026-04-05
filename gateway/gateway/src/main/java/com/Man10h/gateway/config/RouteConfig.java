@@ -12,24 +12,24 @@ public class RouteConfig {
         return builder.routes()
 
             .route("user-service", r -> r
-                .path("/users/profile")
-                .uri("lb://user-service")
-            )
-            .route("user-service-register", r -> r
-                .path("/users/register", "/users/login", "/users/check")
-                .and()
-                .remoteAddr("127.0.0.1", "10.0.0.0/8")
+                .path("/users/**")
                 .uri("lb://user-service")
             )
             .route("auth-service", r -> r
-                .path("/auth/login", "/auth/register")
+                .path("/auth/**")
                 .uri("lb://auth-service")
             )
-            .route("auth-service-verify", r -> r
-                .path("/auth/verify")
-                .and()
-                .remoteAddr("127.0.0.1", "10.0.0.0/8")
-                .uri("lb://auth-service")
+            .route("room-service", r -> r
+                .path("/rooms/**", "/rooms**")
+                .uri("lb://room-service")
+            )
+            .route("booking-service", r -> r
+                .path("/bookings/**", "/bookings")
+                .uri("lb://booking-service")
+            )
+            .route("payment-service", r -> r
+                .path("/payment/**")
+                .uri("lb://payment-service")
             )
             .build();
     }
