@@ -100,7 +100,9 @@ public class AuthVerifyFilter implements GlobalFilter {
                 (path.startsWith("/users/check") && method == HttpMethod.POST) ||
                 (path.startsWith("/auth/verify") && method == HttpMethod.POST) ||
                 (path.startsWith("/rooms/search") && method == HttpMethod.POST) ||
-                (path.startsWith("/payment/callback") && (method == HttpMethod.POST || method == HttpMethod.GET));
+                (path.startsWith("/payment/callback") && (method == HttpMethod.POST || method == HttpMethod.GET)) ||
+                (path.startsWith("/payment/vnpay-ipn") && (method == HttpMethod.POST || method == HttpMethod.GET)) ||
+                (path.startsWith("/payment/txn/") && method == HttpMethod.GET);
     }
 
     private String toHeaderValue(List<String> values) {

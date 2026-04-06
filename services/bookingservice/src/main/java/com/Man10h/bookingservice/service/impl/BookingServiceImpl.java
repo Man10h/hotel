@@ -81,6 +81,8 @@ public class BookingServiceImpl implements BookingService {
         );
     }
 
+    @CircuitBreaker(name = "roomservice", fallbackMethod = "roomFallback")
+    @Retry(name = "roomservice", fallbackMethod = "roomFallback")
     public RoomResponse getRoomById(Long roomId) {
         String url = roomServiceUrl + "/rooms/" + roomId;
         log.info("URL: " + url);
@@ -99,8 +101,10 @@ public class BookingServiceImpl implements BookingService {
         throw new GlobalException("Failed to call room service");
     }
 
-    @CircuitBreaker(name = "roomservice", fallbackMethod = "createBookingFallback")
-    @Retry(name = "roomservice", fallbackMethod = "createBookingFallback")
+    private RoomResponse roomFallback(Long roomId, Throwable throwable) {
+        throw new GlobalException(throwable.getMessage());
+    }
+
     @Transactional
     public void createBooking(String userId, CreateBookingRequest request) {
         try {
@@ -154,12 +158,14 @@ public class BookingServiceImpl implements BookingService {
     @Override
     public Page<BookingResponse> getMyBookings(String userId, Pageable pageable) {
         return bookingRepository.findByUserId(userId, pageable)
-            .map(booking -> toResponse(booking, null));
+            .map(booking -> {
+                RoomResponse roomResponse = getRoomById(booking.getRoomId());
+                return toResponse(booking, roomResponse);
+            }
+            );
     }
 
     @Override
-    @CircuitBreaker(name = "roomservice", fallbackMethod = "getBookingByIdFallback")
-    @Retry(name = "roomservice", fallbackMethod = "getBookingByIdFallback")
     public BookingResponse getBookingById(Long id, String userId) {
         boolean hasServiceReadScope = hasServiceReadScope();
         return bookingRepository.findById(id)
@@ -197,8 +203,6 @@ public class BookingServiceImpl implements BookingService {
     }
 
     @Override
-    @CircuitBreaker(name = "roomservice", fallbackMethod = "modifyBookingFallback")
-    @Retry(name = "roomservice", fallbackMethod = "modifyBookingFallback")
     @Transactional
     public void modifyBooking(String userId, Long bookingId, ModifyBookingRequest request) {
         Optional<Booking> optional = bookingRepository.findByUserIdAndId(userId, bookingId);
@@ -272,17 +276,8 @@ public class BookingServiceImpl implements BookingService {
         log.info("Save message booking cancelled to outbox");
     }
 
-    private void createBookingFallback(String userId, CreateBookingRequest request, Throwable throwable) {
-        throw new GlobalException("Room service is unavailable");
-    }
 
-    private BookingResponse getBookingByIdFallback(Long id, String userId, Throwable throwable) {
-        throw new GlobalException("Room service is unavailable");
-    }
 
-    private void modifyBookingFallback(String userId, Long bookingId, ModifyBookingRequest request, Throwable throwable) {
-        throw new GlobalException("Room service is unavailable");
-    }
 
     private boolean hasServiceReadScope() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();

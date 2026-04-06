@@ -53,7 +53,7 @@ public class RoomController {
     }
 
     @DeleteMapping("/rooms/{id}")
-    @PreAuthorize("hasAuthority('ROLE_USER')")
+    @PreAuthorize("hasAuthority('ROLE_ADMIN')")
     public ResponseEntity<?> deleteRoom(@PathVariable Long id) {
         roomService.deleteRoomById(id);
         return ResponseEntity.ok().build();

@@ -11,6 +11,7 @@ import ProfilePage from "../pages/user/ProfilePage";
 import MyBookingsPage from "../pages/user/MyBookingsPage";
 import AdminDashboardPage from "../pages/admin/AdminDashboardPage";
 import AdminRoomsPage from "../pages/admin/AdminRoomsPage";
+import PaymentResultPage from "../pages/payment/PaymentResultPage";
 import NotFoundPage from "../pages/NotFoundPage";
 
 export default function AppRoutes() {
@@ -20,6 +21,7 @@ export default function AppRoutes() {
         <Route index element={<HomePage />} />
         <Route path="rooms" element={<RoomsPage />} />
         <Route path="rooms/:id" element={<RoomDetailPage />} />
+        <Route path="payment/result" element={<PaymentResultPage />} />
 
         <Route element={<ProtectedRoute />}>
           <Route path="profile" element={<ProfilePage />} />

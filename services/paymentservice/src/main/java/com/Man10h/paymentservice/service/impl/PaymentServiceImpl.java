@@ -8,11 +8,14 @@ import com.Man10h.paymentservice.model.event.PaymentFailedEvent;
 import com.Man10h.paymentservice.model.event.PaymentSuccessEvent;
 import com.Man10h.paymentservice.model.request.ServiceTokenRequest;
 import com.Man10h.paymentservice.model.response.BookingResponse;
+import com.Man10h.paymentservice.model.response.PaymentResultResponse;
 import com.Man10h.paymentservice.model.response.ServiceTokenResponse;
+import com.Man10h.paymentservice.model.response.VnPayIpnResponse;
 import com.Man10h.paymentservice.repository.PaymentRepository;
 import com.Man10h.paymentservice.service.PaymentService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -23,6 +26,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.client.RestTemplate;
 
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
@@ -30,6 +35,7 @@ import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class PaymentServiceImpl implements PaymentService {
     @Value("${bookingservice.url}")
     private String bookingServiceUrl;
@@ -74,7 +80,7 @@ public class PaymentServiceImpl implements PaymentService {
             }
 
             if(paymentRepository.existsByBookingIdAndStatusIn(bookingId,
-                List.of(PaymentStatus.PENDING, PaymentStatus.SUCCESS))){
+                List.of(PaymentStatus.SUCCESS))){
                 throw new IllegalStateException("Payment already exists");
             }
 
@@ -92,6 +98,78 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         return null;
+    }
+
+    @Override
+    @Transactional
+    public VnPayIpnResponse handleIpn(Map<String, String> params) {
+        log.info("Handle ipn");
+        if (!vnPayService.verifySignature(params)) {
+            return new VnPayIpnResponse("97", "Invalid signature");
+        }
+
+        String txnRef = params.get("vnp_TxnRef");
+        if (txnRef == null || txnRef.isBlank()) {
+            return new VnPayIpnResponse("01", "Order not found");
+        }
+
+        Payment payment = paymentRepository.findByTxnRef(txnRef).orElse(null);
+        if (payment == null) {
+            return new VnPayIpnResponse("01", "Order not found");
+        }
+
+        if (!isValidAmount(params.get("vnp_Amount"), payment.getAmount())) {
+            return new VnPayIpnResponse("04", "Invalid amount");
+        }
+
+        if (payment.getStatus() != PaymentStatus.PENDING) {
+            return new VnPayIpnResponse("02", "Order already confirmed");
+        }
+
+        payment.setTransactionId(params.get("vnp_TransactionNo"));
+        String responseCode = params.get("vnp_ResponseCode");
+
+        if ("00".equals(responseCode)) {
+            payment.setStatus(PaymentStatus.SUCCESS);
+            payment.setPaidAt(LocalDateTime.now());
+            paymentRepository.save(payment);
+
+            PaymentSuccessEvent event = new PaymentSuccessEvent(
+                UUID.randomUUID().toString(),
+                payment.getId(),
+                payment.getBookingId()
+            );
+            paymentProducerEvent.publishPaymentSuccessEvent(event);
+        } else {
+            payment.setStatus(PaymentStatus.FAILED);
+            paymentRepository.save(payment);
+
+            PaymentFailedEvent event = new PaymentFailedEvent(
+                UUID.randomUUID().toString(),
+                payment.getId(),
+                payment.getBookingId()
+            );
+            paymentProducerEvent.publishPaymentFailedEvent(event);
+        }
+
+        return new VnPayIpnResponse("00", "Confirm Success");
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public PaymentResultResponse getPaymentResult(String txnRef) {
+        Payment payment = paymentRepository.findByTxnRef(txnRef)
+            .orElseThrow(() -> new PaymentNotFoundException("Payment not found"));
+
+        return new PaymentResultResponse(
+            payment.getId(),
+            payment.getTxnRef(),
+            payment.getBookingId(),
+            payment.getAmount(),
+            payment.getStatus().name(),
+            payment.getTransactionId(),
+            payment.getPaidAt()
+        );
     }
 
     private String getServiceAccessToken() {
@@ -125,53 +203,19 @@ public class PaymentServiceImpl implements PaymentService {
         return accessToken;
     }
 
-    @Transactional
-    public String callback(Map<String, String> params) {
-
-        if(!vnPayService.verifySignature(params)){
-            throw new IllegalArgumentException("Invalid VNPay signature");
+    private boolean isValidAmount(String rawVnpAmount, Double paymentAmount) {
+        if (rawVnpAmount == null || rawVnpAmount.isBlank() || paymentAmount == null) {
+            return false;
         }
-
-        String txnRef = params.get("vnp_TxnRef");
-        String responseCode = params.get("vnp_ResponseCode");
-
-        Payment payment = paymentRepository.findByTxnRef(txnRef)
-            .orElseThrow(() -> new PaymentNotFoundException("Payment not found"));
-
-        if(payment.getStatus() != PaymentStatus.PENDING){
-            return "redirect:/payment-result";
+        try {
+            long vnpAmount = Long.parseLong(rawVnpAmount);
+            long expectedAmount = BigDecimal.valueOf(paymentAmount)
+                .multiply(BigDecimal.valueOf(100))
+                .setScale(0, RoundingMode.HALF_UP)
+                .longValueExact();
+            return vnpAmount == expectedAmount;
+        } catch (NumberFormatException | ArithmeticException e) {
+            return false;
         }
-        payment.setTransactionId(params.get("vnp_TransactionNo"));
-
-        if("00".equals(responseCode)){
-
-            payment.setStatus(PaymentStatus.SUCCESS);
-            payment.setPaidAt(LocalDateTime.now());
-            paymentRepository.save(payment);
-
-            //producer success payment event
-            PaymentSuccessEvent event = new PaymentSuccessEvent(
-                UUID.randomUUID().toString(),
-                payment.getId(),
-                payment.getBookingId()
-            );
-
-            paymentProducerEvent.publishPaymentSuccessEvent(event);
-
-        }else{
-            payment.setStatus(PaymentStatus.FAILED);
-            paymentRepository.save(payment);
-
-            //producer cancel payment event
-            PaymentFailedEvent event = new PaymentFailedEvent(
-                UUID.randomUUID().toString(),
-                payment.getId(),
-                payment.getBookingId()
-            );
-
-            paymentProducerEvent.publishPaymentFailedEvent(event);
-        }
-
-        return "redirect:/payment-result";
     }
 }

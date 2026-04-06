@@ -1,0 +1,220 @@
+# ============================================
+# User Service — OpenAPI 3.0 Specification
+# ============================================
+openapi: 3.0.3
+info:
+  title: User Service API
+  description: |
+    API specification for User Service (port 8001).
+    Manages user profiles, registration (called internally by Auth Service),
+    and credential verification for authentication flows.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8001
+    description: Local development
+
+paths:
+  /users/profile:
+    get:
+      summary: Get current user's profile
+      operationId: getProfile
+      description: |
+        Returns the profile of the authenticated user based on the
+        userId extracted from the JWT token (via Spring Security).
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: User profile returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Unauthorized — missing or invalid token
+        '404':
+          description: User not found
+
+    post:
+      summary: Update current user's profile
+      operationId: updateProfile
+      description: |
+        Updates the profile of the authenticated user.
+        Only fullName, phone, and gender can be updated.
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateProfileRequest'
+            example:
+              fullName: "Nguyen Van B"
+              phone: "0987654321"
+              gender: "MALE"
+      responses:
+        '200':
+          description: Profile updated successfully
+        '400':
+          description: Validation error
+        '401':
+          description: Unauthorized — missing or invalid token
+        '404':
+          description: User not found
+
+  /users/register:
+    post:
+      summary: Register a new user (internal)
+      operationId: registerUser
+      description: |
+        Creates a new user record in the database.
+        This endpoint is intended to be called internally by the Auth Service
+        during the registration flow — not directly by end users.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegisterRequest'
+            example:
+              email: "newuser@example.com"
+              password: "hashed-password"
+              fullName: "Nguyen Van A"
+              phone: "0901234567"
+              gender: "MALE"
+      responses:
+        '200':
+          description: User registered successfully
+        '400':
+          description: Validation error
+        '409':
+          description: Email already in use
+
+  /users/check:
+    post:
+      summary: Check user credentials (internal)
+      operationId: checkCredentials
+      description: |
+        Validates a user's email and password against the database.
+        Returns the user record if credentials are valid.
+        This endpoint is called internally by the Auth Service during login.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserLoginRequest'
+            example:
+              email: "user@example.com"
+              password: "secret123"
+      responses:
+        '200':
+          description: Credentials valid — user record returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserResponse'
+        '401':
+          description: Invalid credentials
+        '404':
+          description: User not found
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    UserResponse:
+      type: object
+      description: User profile data
+      properties:
+        id:
+          type: string
+          description: Unique user identifier
+          example: "abc123"
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        password:
+          type: string
+          description: Hashed password (redacted in most contexts)
+          example: "$2a$10$..."
+        phone:
+          type: string
+          example: "0901234567"
+        fullName:
+          type: string
+          example: "Nguyen Van A"
+        enabled:
+          type: boolean
+          description: Whether the account is active
+          example: true
+        role:
+          type: string
+          description: User role assigned in the system
+          enum: [ROLE_USER, ROLE_ADMIN]
+          example: "ROLE_USER"
+
+    UserRegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - fullName
+        - phone
+        - gender
+      properties:
+        email:
+          type: string
+          format: email
+          example: "newuser@example.com"
+        password:
+          type: string
+          description: Plain-text password (will be hashed before storage)
+          example: "secret123"
+        fullName:
+          type: string
+          example: "Nguyen Van A"
+        phone:
+          type: string
+          example: "0901234567"
+        gender:
+          type: string
+          enum: [MALE, FEMALE, OTHER]
+          example: "MALE"
+
+    UserLoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        password:
+          type: string
+          format: password
+          example: "secret123"
+
+    UpdateProfileRequest:
+      type: object
+      description: Fields allowed to be updated in a profile update
+      properties:
+        fullName:
+          type: string
+          example: "Nguyen Van B"
+        phone:
+          type: string
+          example: "0987654321"
+        gender:
+          type: string
+          enum: [MALE, FEMALE, OTHER]
+          example: "MALE"

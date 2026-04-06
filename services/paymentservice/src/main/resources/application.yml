@@ -49,7 +49,7 @@ vnpay:
   paymentUrl: ${VNPAY_PAYMENT_URL:https://sandbox.vnpayment.vn/paymentv2/vpcpay.html}
   queryUrl: ${VNPAY_QUERY_URL:https://sandbox.vnpayment.vn/merchant_webapi/merchant.html}
   returnUrl: ${VNPAY_RETURN_URL:http://localhost:3000/payment/result}
-  ipnUrl: ${VNPAY_IPN_URL:https://your-domain.com/api/payments/vnpay-ipn}
+  ipnUrl: ${VNPAY_IPN_URL:http://localhost:8080/payment/vnpay-ipn}
   expireMinutes: ${VNPAY_EXPIRE_MINUTES:15}
 
 bookingservice:

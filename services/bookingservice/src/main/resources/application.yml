@@ -78,6 +78,11 @@ resilience4j:
   circuitbreaker:
     instances:
       roomservice:
+        ignore-exceptions:
+          - com.Man10h.bookingservice.exception.BookingNotFoundException
+          - java.lang.IllegalStateException
+          - java.lang.IllegalArgumentException
+          - com.Man10h.bookingservice.exception.GlobalException
         sliding-window-size: 10
         minimum-number-of-calls: 5
         failure-rate-threshold: 50
@@ -87,5 +92,10 @@ resilience4j:
   retry:
     instances:
       roomservice:
+        ignore-exceptions:
+          - com.Man10h.bookingservice.exception.BookingNotFoundException
+          - java.lang.IllegalArgumentException
+          - java.lang.IllegalStateException
+          - com.Man10h.bookingservice.exception.GlobalException
         max-attempts: 3
         wait-duration: 500ms

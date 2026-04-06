@@ -46,6 +46,16 @@ export interface BookingResponse {
   updatedAt: string;
 }
 
+export interface PaymentResultResponse {
+  paymentId: number;
+  txnRef: string;
+  bookingId: number;
+  amount: number;
+  status: "PENDING" | "SUCCESS" | "FAILED" | "CANCELLED" | "REFUNDED";
+  transactionId: string | null;
+  paidAt: string | null;
+}
+
 export interface PageableResponse<T> {
   content: T[];
   totalElements: number;

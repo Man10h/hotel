@@ -1,0 +1,230 @@
+# ============================================
+# Auth Service — OpenAPI 3.0 Specification
+# ============================================
+openapi: 3.0.3
+info:
+  title: Auth Service API
+  description: |
+    API specification for Auth Service (port 8000).
+    Handles user authentication (login, registration, token verification)
+    and internal service-to-service token issuance.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8000
+    description: Local development
+
+paths:
+  /auth/login:
+    post:
+      summary: User login
+      operationId: login
+      description: |
+        Authenticates a user with email and password.
+        Returns a JWT access token on success.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserLoginRequest'
+            example:
+              email: "user@example.com"
+              password: "secret123"
+      responses:
+        '200':
+          description: JWT token returned
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        '401':
+          description: Invalid credentials
+        '404':
+          description: User not found
+
+  /auth/register:
+    post:
+      summary: User registration
+      operationId: register
+      description: |
+        Registers a new user account. Sends a request to User Service to
+        persist the user, then returns 200 OK on success.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegisterRequest'
+            example:
+              email: "newuser@example.com"
+              password: "secret123"
+              fullName: "Nguyen Van A"
+              phone: "0901234567"
+              gender: "MALE"
+      responses:
+        '200':
+          description: Registration successful
+        '400':
+          description: Validation error or email already exists
+        '409':
+          description: User already exists
+
+  /auth/verify:
+    post:
+      summary: Verify JWT token
+      operationId: verifyToken
+      description: |
+        Validates a Bearer JWT token and returns the embedded claims.
+        Used internally by the API Gateway to authenticate incoming requests.
+      security:
+        - bearerAuth: []
+      responses:
+        '200':
+          description: Token is valid — claims returned
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimsResponse'
+        '401':
+          description: Invalid or expired token
+
+  /auth/service-token:
+    post:
+      summary: Issue service-to-service token
+      operationId: issueServiceToken
+      description: |
+        Issues a short-lived JWT for internal service-to-service communication.
+        Requires valid clientId and clientSecret credentials.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ServiceTokenRequest'
+            example:
+              clientId: "booking-service"
+              clientSecret: "s3cr3t"
+              scope: "internal"
+      responses:
+        '200':
+          description: Service token issued
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServiceTokenResponse'
+        '401':
+          description: Invalid client credentials
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    UserLoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        password:
+          type: string
+          format: password
+          example: "secret123"
+
+    UserRegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+        - fullName
+        - phone
+        - gender
+      properties:
+        email:
+          type: string
+          format: email
+          example: "newuser@example.com"
+        password:
+          type: string
+          format: password
+          example: "secret123"
+        fullName:
+          type: string
+          example: "Nguyen Van A"
+        phone:
+          type: string
+          example: "0901234567"
+        gender:
+          type: string
+          enum: [MALE, FEMALE, OTHER]
+          example: "MALE"
+
+    ClaimsResponse:
+      type: object
+      description: JWT claims extracted from a verified token
+      properties:
+        userId:
+          type: string
+          description: Unique identifier of the authenticated user
+          example: "abc123"
+        email:
+          type: string
+          format: email
+          example: "user@example.com"
+        roles:
+          type: array
+          items:
+            type: string
+          example: ["ROLE_USER"]
+        scopes:
+          type: array
+          items:
+            type: string
+          example: ["read", "write"]
+
+    ServiceTokenRequest:
+      type: object
+      required:
+        - clientId
+        - clientSecret
+      properties:
+        clientId:
+          type: string
+          description: Name/ID of the calling service
+          example: "booking-service"
+        clientSecret:
+          type: string
+          description: Secret credential for the calling service
+          example: "s3cr3t"
+        scope:
+          type: string
+          description: Requested scope for the token
+          example: "internal"
+
+    ServiceTokenResponse:
+      type: object
+      properties:
+        accessToken:
+          type: string
+          description: Issued JWT access token
+          example: "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."
+        tokenType:
+          type: string
+          example: "Bearer"
+        expiresIn:
+          type: integer
+          format: int64
+          description: Token lifetime in seconds
+          example: 3600
+        scope:
+          type: string
+          example: "internal"

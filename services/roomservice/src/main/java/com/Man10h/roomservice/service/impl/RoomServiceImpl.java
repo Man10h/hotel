@@ -101,7 +101,7 @@ public class RoomServiceImpl implements RoomService {
             searchQuery.roomNumber(),
             searchQuery.pricePerNight(),
             searchQuery.floor(),
-                (searchQuery.roomType().isEmpty() || searchQuery.roomType().isBlank()) ? null :  RoomType.valueOf(searchQuery.roomType()),
+                (searchQuery.roomType() == null || searchQuery.roomType().isEmpty() || searchQuery.roomType().isBlank()) ? null :  RoomType.valueOf(searchQuery.roomType()),
             RoomStatus.AVAILABLE,
             pageable
             )

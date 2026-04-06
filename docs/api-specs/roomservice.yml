@@ -1,0 +1,260 @@
+# ============================================
+# Room Service — OpenAPI 3.0 Specification
+# ============================================
+openapi: 3.0.3
+info:
+  title: Room Service API
+  description: |
+    API specification for Room Service.
+    Handles room listing, search, creation, update, and deletion.
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8081
+    description: Local development
+
+paths:
+  /rooms:
+    get:
+      summary: Get all rooms (paginated)
+      operationId: findAllRooms
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 10
+      responses:
+        '200':
+          description: Paginated list of rooms
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageRoomResponse'
+
+    post:
+      summary: Create a new room
+      operationId: createRoom
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateRoomRequest'
+      responses:
+        '200':
+          description: Room created successfully
+        '400':
+          description: Invalid request
+        '403':
+          description: Forbidden — ROLE_ADMIN required
+
+  /rooms/search:
+    post:
+      summary: Search rooms by query
+      operationId: findRooms
+      parameters:
+        - name: page
+          in: query
+          schema:
+            type: integer
+            default: 0
+        - name: size
+          in: query
+          schema:
+            type: integer
+            default: 10
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SearchQuery'
+      responses:
+        '200':
+          description: Paginated search results
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PageRoomResponse'
+
+  /rooms/{id}:
+    get:
+      summary: Get room by ID
+      operationId: findRoomById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Room found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoomResponse'
+        '404':
+          description: Room not found
+
+    post:
+      summary: Update a room
+      operationId: updateRoom
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateRoomRequest'
+      responses:
+        '200':
+          description: Room updated successfully
+        '403':
+          description: Forbidden — ROLE_ADMIN required
+        '404':
+          description: Room not found
+
+    delete:
+      summary: Delete a room
+      operationId: deleteRoom
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Room deleted successfully
+        '403':
+          description: Forbidden — ROLE_USER required
+        '404':
+          description: Room not found
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    RoomResponse:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        description:
+          type: string
+        capacity:
+          type: integer
+        pricePerNight:
+          type: number
+          format: double
+        available:
+          type: boolean
+        amenities:
+          type: array
+          items:
+            type: string
+
+    PageRoomResponse:
+      type: object
+      properties:
+        content:
+          type: array
+          items:
+            $ref: '#/components/schemas/RoomResponse'
+        totalElements:
+          type: integer
+          format: int64
+        totalPages:
+          type: integer
+        size:
+          type: integer
+        number:
+          type: integer
+
+    CreateRoomRequest:
+      type: object
+      required:
+        - name
+        - capacity
+        - pricePerNight
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        capacity:
+          type: integer
+        pricePerNight:
+          type: number
+          format: double
+        amenities:
+          type: array
+          items:
+            type: string
+
+    UpdateRoomRequest:
+      type: object
+      properties:
+        name:
+          type: string
+        description:
+          type: string
+        capacity:
+          type: integer
+        pricePerNight:
+          type: number
+          format: double
+        available:
+          type: boolean
+        amenities:
+          type: array
+          items:
+            type: string
+
+    SearchQuery:
+      type: object
+      properties:
+        keyword:
+          type: string
+        minPrice:
+          type: number
+          format: double
+        maxPrice:
+          type: number
+          format: double
+        capacity:
+          type: integer
+        checkIn:
+          type: string
+          format: date
+        checkOut:
+          type: string
+          format: date

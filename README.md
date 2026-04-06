@@ -1,217 +1,246 @@
-# 🧩 Microservices Assignment Starter Template
+# 🏨 Hotel Booking System — Microservices
 
-This repository is a **starter template** for building a microservices-based system. Use it as a base for your group assignment.
-
-> **Technology-agnostic**: You are free to choose any programming language, framework, or database for each service.
+Hệ thống đặt phòng khách sạn trực tuyến được xây dựng theo kiến trúc **microservices**, hỗ trợ tìm kiếm phòng, đặt phòng, thanh toán qua VNPay và quản lý lịch đặt phòng theo thời gian thực.
 
 ---
 
-## 👥 Team Members
+## 👥 Thành viên nhóm
 
-| Name | Student ID | Role | Contribution |
-|------|------------|------|-------------|
-| ...  | ...        | ...  | ...         |
+| Họ tên | MSSV | Vai trò | Đóng góp |
+|--------|------|---------|----------|
+| Nguyễn Đức Mạnh    | B22DCCN521  | Trưởng nhóm     | Room Service, Booking Service, Payment Service, Orchestration     |
+| Nguyễn Quốc Tuấn    | B22DCCN761  | Thành viên     | Auth Service, Discovery Server, Doc    |
+| Vũ Thành Nam    | B22DCCN569  | Thành viên     | FE, User Service, API Gateway     |
 
 ---
 
-## 📁 Project Structure
+## 📁 Cấu trúc dự án
 
 ```
-microservices-assignment-starter/
-├── README.md                       # This file — project overview
-├── .env.example                    # Environment variable template
-├── docker-compose.yml              # Multi-container orchestration
-├── Makefile                        # Common development commands
+mid-project/
+├── README.md
+├── .env.example                     # Template biến môi trường
+├── docker-compose.yml               # Khởi chạy toàn hệ thống
+├── Makefile                         # Các lệnh phổ biến
 │
-├── docs/                           # 📖 Documentation
-│   ├── analysis-and-design.md      # System analysis & service design
-│   ├── architecture.md             # Architecture overview & diagrams
-│   ├── asset/                      # Images, diagrams, visual assets
-│   └── api-specs/                  # OpenAPI 3.0 specifications
-│       ├── service-a.yaml
-│       └── service-b.yaml
+├── docs/                            # 📖 Tài liệu
+│   ├── analysis-and-design.md       # Phân tích & thiết kế hệ thống
+│   ├── architecture.md              # Kiến trúc tổng thể
+│   └── api-specs/                   # OpenAPI 3.0 specifications
+│       ├── authservice.yml          # Auth Service API
+│       ├── userservice.yml          # User Service API
+│       ├── roomservice.yml          # Room Service API
+│       ├── bookingservice.yml       # Booking Service API
+│       └── paymentservice.yml       # Payment Service API
 │
-├── frontend/                       # 🖥️ Frontend application
-│   ├── Dockerfile
-│   ├── readme.md
-│   └── src/
+├── frontend/                        # 🖥️ React + TypeScript + Vite
 │
-├── gateway/                        # 🚪 API Gateway / reverse proxy
-│   ├── Dockerfile
-│   ├── readme.md
-│   └── src/
+├── gateway/                         # 🚪 Spring Cloud Gateway
 │
-├── services/                       # ⚙️ Backend microservices
-│   ├── service-a/
-│   │   ├── Dockerfile
-│   │   ├── readme.md
-│   │   └── src/
-│   └── service-b/
-│       ├── Dockerfile
-│       ├── readme.md
-│       └── src/
-│
-├── scripts/                        # 🔧 Utility scripts
-│   └── init.sh
-│
-├── .ai/                            # 🤖 AI-assisted development
-│   ├── AGENTS.md                   # Agent instructions (source of truth)
-│   ├── vibe-coding-guide.md        # Hướng dẫn vibe coding
-│   └── prompts/                    # Reusable prompt templates
-│       ├── new-service.md
-│       ├── api-endpoint.md
-│       ├── create-dockerfile.md
-│       ├── testing.md
-│       └── debugging.md
-│
-├── .github/copilot-instructions.md # GitHub Copilot instructions
-├── .cursorrules                    # Cursor AI instructions
-├── .windsurfrules                  # Windsurf AI instructions
-└── CLAUDE.md                       # Claude Code instructions
+└── services/                        # ⚙️ Backend microservices
+    ├── authservice/                  # Xác thực & JWT — :8000
+    ├── userservice/                  # Quản lý người dùng — :8001
+    ├── roomservice/                  # Quản lý phòng — :8002
+    ├── bookingservice/               # Đặt phòng & Saga — :8003
+    ├── paymentservice/               # Thanh toán VNPay — :8004
+    └── discoveryserver/              # Eureka Registry — :8761
 ```
 
 ---
 
-## 🚀 Getting Started
+## 🏗️ Kiến trúc hệ thống
 
-### Prerequisites
+```mermaid
+graph TB
+    U([👤 User / Admin]) --> FE[Frontend\nReact + Vite\n:3000]
+    FE -->|REST| GW[API Gateway\nSpring Cloud Gateway\n:8080]
 
-- [Docker Desktop](https://docs.docker.com/get-docker/) (includes Docker Compose)
+    GW -->|lb://auth-service| AS[Auth Service\n:8000]
+    GW -->|lb://user-service| US[User Service\n:8001]
+    GW -->|lb://room-service| RS[Room Service\n:8002]
+    GW -->|lb://booking-service| BS[Booking Service\n:8003]
+    GW -->|lb://payment-service| PS[Payment Service\n:8004]
+
+    AS -->|REST| US
+    PS -->|REST| AS
+    PS -->|REST via Gateway| BS
+
+    BS <-->|Kafka| KF[(Apache Kafka\n:9092)]
+    RS <-->|Kafka| KF
+    PS <-->|Kafka| KF
+
+    AS --> DB1[(user_service\nMySQL)]
+    US --> DB1
+    RS --> DB2[(room_service\nMySQL)]
+    BS --> DB3[(booking_service\nMySQL)]
+    PS --> DB4[(payment_service\nMySQL)]
+
+    DS[Eureka\n:8761] -.->|Registry| GW & AS & US & RS & BS & PS
+
+    PS -->|HTTPS| VN[VNPay]
+
+    style GW fill:#4A90D9,color:#fff
+    style KF fill:#E8A838,color:#fff
+    style DS fill:#6AB187,color:#fff
+```
+
+### Các thành phần
+
+| Service | Trách nhiệm | Tech Stack | Port |
+|---------|-------------|------------|------|
+| **Frontend** | Giao diện người dùng | React + TypeScript + Vite + TailwindCSS | 3000 |
+| **API Gateway** | Routing, xác thực JWT, CORS | Spring Cloud Gateway | 8080 |
+| **Auth Service** | Đăng nhập, đăng ký, phát & xác minh JWT | Spring Boot + JJWT + Resilience4j | 8000 |
+| **User Service** | Quản lý profile người dùng | Spring Boot + Spring Security | 8001 |
+| **Room Service** | Quản lý phòng, tìm kiếm, đặt/giải phóng | Spring Boot + JPA + Kafka | 8002 |
+| **Booking Service** | Quản lý đặt phòng, điều phối Saga | Spring Boot + JPA + Kafka | 8003 |
+| **Payment Service** | Thanh toán qua VNPay | Spring Boot + JPA + Kafka | 8004 |
+| **Discovery Server** | Service registry (Eureka) | Spring Cloud Netflix Eureka | 8761 |
+| **MySQL** | CSDL quan hệ — 4 schema riêng biệt | MySQL 8.0 | 3306 |
+| **Apache Kafka** | Message broker bất đồng bộ | Confluent Kafka 7.5.0 | 9092 |
+
+---
+
+## 🚀 Hướng dẫn khởi chạy
+
+### Yêu cầu
+
+- [Docker Desktop](https://docs.docker.com/get-docker/) (bao gồm Docker Compose)
 - [Git](https://git-scm.com/)
-- An AI coding tool (recommended): [GitHub Copilot](https://github.com/features/copilot), [Cursor](https://cursor.sh), [Windsurf](https://codeium.com/windsurf), or [Claude Code](https://docs.anthropic.com/en/docs/claude-code)
+- Java 21+ (để dev local từng service)
 
 ### Quick Start
 
 ```bash
-# 1. Clone this repository
-git clone https://github.com/hungdn1701/microservices-assignment-starter.git
-cd microservices-assignment-starter
+# 1. Clone repository
+git clone https://github.com/man10h/mid-project-521569761.git
+cd mid-project-521569761
 
-# 2. Initialize the project
-bash scripts/init.sh
-# Or manually:
+# 2. Tạo file .env
 cp .env.example .env
+# Chỉnh sửa .env với các giá trị phù hợp (xem bảng biến môi trường bên dưới)
 
-# 3. Build and run all services
+# 3. Khởi chạy toàn bộ hệ thống
 docker compose up --build
 
-# 4. Verify services are running
-curl http://localhost:8080   # Gateway
-curl http://localhost:5001   # Service A
-curl http://localhost:5002   # Service B
-curl http://localhost:3000   # Frontend
+# 4. Kiểm tra các service
+curl http://localhost:8761          # Eureka Dashboard
+curl http://localhost:8080/auth/health  # Gateway → Auth Service
+curl http://localhost:3000          # Frontend
 ```
 
-### Using Make (optional)
+### Dùng Makefile
 
 ```bash
-make help      # Show all available commands
-make init      # Initialize project
-make up        # Build and start all services
-make down      # Stop all services
-make logs      # View logs
-make clean     # Remove everything
+make help        # Xem tất cả lệnh
+make init        # Tạo .env và build
+make up          # Khởi chạy (foreground)
+make up-d        # Khởi chạy (background)
+make down        # Dừng tất cả
+make logs        # Xem log realtime
+make status      # Xem trạng thái các container
+make clean       # Xóa container, volume, image
 ```
 
 ---
 
-## 🏗️ Architecture
+## 🔀 Luồng nghiệp vụ chính
 
-```mermaid
-graph LR
-    U[User] --> FE[Frontend :3000]
-    FE --> GW[API Gateway :8080]
-    GW --> SA[Service A :5001]
-    GW --> SB[Service B :5002]
-    SA --> DB1[(Database A)]
-    SB --> DB2[(Database B)]
+### Luồng đặt phòng (Choreography-based Saga)
+
+```
+User → POST /bookings → Booking Service
+  Booking Service → Kafka: BOOKING_CREATED
+  Room Service    ← Kafka: BOOKING_CREATED → Reserve room
+  Room Service    → Kafka: ROOM_RESERVED
+  Booking Service ← Kafka: ROOM_RESERVED → Update trạng thái
+
+User → POST /payment/checkout → Payment Service → URL VNPay
+VNPay → GET /payment/callback → Payment Service
+  Payment Service → Kafka: PAYMENT_SUCCESS
+  Booking Service ← Kafka: PAYMENT_SUCCESS → CONFIRMED
+  Booking Service → Kafka: BOOKING_CONFIRMED
+  Room Service    ← Kafka: BOOKING_CONFIRMED → Finalize
 ```
 
-- **Frontend** → User interface, communicates only with the Gateway
-- **Gateway** → Routes requests to appropriate backend services
-- **Services** → Independent microservices, each with their own database
-- **Communication** → REST APIs over Docker Compose network
+### Luồng xác thực
 
-> 📖 Full architecture documentation: [`docs/architecture.md`](docs/architecture.md)
+```
+POST /auth/login { email, password }
+  → Gateway → Auth Service → User Service (kiểm tra credential)
+  ← JWT Token
 
----
-
-## 🤖 AI-Assisted Development (Vibe Coding)
-
-This repo is pre-configured for **AI-powered development**. Each AI tool auto-loads its instruction file:
-
-| Tool | Config File |
-|------|-------------|
-| GitHub Copilot | `.github/copilot-instructions.md` |
-| Cursor | `.cursorrules` |
-| Claude Code | `CLAUDE.md` |
-| Windsurf | `.windsurfrules` |
-
-All instruction files point to [`.ai/AGENTS.md`](.ai/AGENTS.md) as the single source of truth.
-Ready-to-use prompt templates are in [`.ai/prompts/`](.ai/prompts/).
-
-> 📖 Full guide (Vietnamese): [`.ai/vibe-coding-guide.md`](.ai/vibe-coding-guide.md)
+Mọi request tiếp theo + Bearer token
+  → Gateway → Auth Service: POST /auth/verify
+  ← ClaimsResponse { userId, roles }
+  → Forward request + headers X-Auth-User-Id, X-Auth-Roles
+```
 
 ---
 
-## 📋 Recommended Workflow
+## 🌐 API Endpoints tổng quan
 
-### Phase 1: Analysis & Design
-- [ ] Read and understand this starter template
-- [ ] Choose your business domain and use case
-- [ ] Document analysis in [`docs/analysis-and-design.md`](docs/analysis-and-design.md)
-- [ ] Design system architecture in [`docs/architecture.md`](docs/architecture.md)
+| Service | Endpoint | Mô tả | Auth |
+|---------|----------|-------|------|
+| **Auth** | `POST /auth/login` | Đăng nhập, nhận JWT | ❌ |
+| **Auth** | `POST /auth/register` | Đăng ký tài khoản | ❌ |
+| **Auth** | `POST /auth/verify` | Xác minh JWT (internal) | ✅ |
+| **User** | `GET /users/profile` | Xem profile | ✅ |
+| **User** | `POST /users/profile` | Cập nhật profile | ✅ |
+| **Room** | `GET /rooms` | Danh sách phòng | ❌ |
+| **Room** | `POST /rooms/search` | Tìm kiếm phòng | ❌ |
+| **Room** | `GET /rooms/{id}` | Chi tiết phòng | ❌ |
+| **Room** | `POST /rooms` | Tạo phòng mới | ✅ Admin |
+| **Booking** | `POST /bookings` | Tạo đặt phòng | ✅ |
+| **Booking** | `GET /bookings/my` | Lịch đặt phòng của tôi | ✅ |
+| **Booking** | `POST /bookings/{id}/cancel` | Hủy đặt phòng | ✅ |
+| **Payment** | `POST /payment/checkout` | Khởi tạo thanh toán VNPay | ✅ |
+| **Payment** | `GET /payment/callback` | Callback từ VNPay | ❌ |
 
-### Phase 2: API Design
-- [ ] Define APIs using OpenAPI 3.0 in [`docs/api-specs/`](docs/api-specs/)
-- [ ] Include all endpoints, request/response schemas
-- [ ] Review API design with the team
-
-### Phase 3: Implementation
-- [ ] Choose tech stack for each service (can be different per service!)
-- [ ] Update Dockerfiles for each service
-- [ ] Implement `GET /health` endpoint in every service
-- [ ] Implement business logic and API endpoints
-- [ ] Configure API Gateway routing
-- [ ] Build frontend UI
-
-### Phase 4: Testing & Documentation
-- [ ] Write unit and integration tests
-- [ ] Verify `docker compose up --build` starts everything
-- [ ] Update service `readme.md` files
-- [ ] Update this `README.md` with your project details
+> 📄 Chi tiết đầy đủ: [`docs/api-specs/`](docs/api-specs/)
 
 ---
 
-## 🧪 Development Guidelines
+## ⚙️ Biến môi trường quan trọng
 
-- **Health checks**: Every service MUST expose `GET /health` → `{"status": "ok"}`
-- **Environment**: Use `.env` for configuration, never hardcode secrets
-- **Networking**: Services communicate via Docker Compose DNS (use service names, not `localhost`)
-- **API specs**: Keep OpenAPI specs in sync with implementation
-- **Git workflow**: Use branches, write meaningful commit messages, commit often
+| Biến | Service | Mô tả |
+|------|---------|-------|
+| `JWT_SECRET` | Auth Service | Khóa ký JWT |
+| `EUREKA_CLIENT_SERVICE_URL_DEFAULTZONE` | Tất cả | Địa chỉ Eureka Server |
+| `KAFKA_BOOTSTRAP_SERVERS` | Room, Booking, Payment | Kafka broker |
+| `SPRING_DATASOURCE_URL` | Tất cả service | JDBC connection string |
+| `VNPAY_TMN_CODE` | Payment Service | Mã merchant VNPay |
+| `VNPAY_HASH_SECRET` | Payment Service | Khóa bí mật VNPay |
+| `VITE_API_BASE_URL` | Frontend | URL gateway cho frontend |
 
----
-
-## 👩‍🏫 Assignment Submission Checklist
-
-- [ ] `README.md` updated with team info, service descriptions, and usage instructions
-- [ ] All services start with `docker compose up --build`
-- [ ] Every service has a working `GET /health` endpoint
-- [ ] API documentation complete in `docs/api-specs/`
-- [ ] Architecture documented in `docs/architecture.md`
-- [ ] Analysis and design documented in `docs/analysis-and-design.md`
-- [ ] Each service has its own `readme.md`
-- [ ] Code is clean, organized, and follows chosen language conventions
-- [ ] Tests are included and passing
+Xem đầy đủ tại [`.env.example`](.env.example).
 
 ---
 
-## Author
+## 📋 Kafka Topics
 
-This template was created by **Hung Dang**.
-- Email: hungdn@ptit.edu.vn
-- GitHub: [hungdn1701](https://github.com/hungdn1701)
+| Topic | Producer | Consumer | Mô tả |
+|-------|----------|----------|-------|
+| `booking-created` | Booking | Room, Payment | Booking mới được tạo |
+| `booking-confirmed` | Booking | Room | Booking được xác nhận |
+| `booking-cancelled` | Booking | Room, Payment | Booking bị hủy |
+| `booking-modify` | Booking | Room | Yêu cầu sửa booking |
+| `room-reserved` | Room | Booking | Phòng đã được giữ |
+| `room-reserve-failed` | Room | Booking | Giữ phòng thất bại |
+| `room-released` | Room | Booking | Phòng đã được giải phóng |
+| `payment-success` | Payment | Booking | Thanh toán thành công |
+| `payment-failed` | Payment | Booking | Thanh toán thất bại |
 
-Good luck! 💪🚀
+---
 
+## 📖 Tài liệu
+
+| Tài liệu | Mô tả |
+|----------|-------|
+| [`docs/architecture.md`](docs/architecture.md) | Kiến trúc tổng thể, Saga pattern, Data flow |
+| [`docs/analysis-and-design.md`](docs/analysis-and-design.md) | Phân tích nghiệp vụ, thiết kế database |
+| [`docs/api-specs/authservice.yml`](docs/api-specs/authservice.yml) | OpenAPI spec — Auth Service |
+| [`docs/api-specs/userservice.yml`](docs/api-specs/userservice.yml) | OpenAPI spec — User Service |
+| [`docs/api-specs/roomservice.yml`](docs/api-specs/roomservice.yml) | OpenAPI spec — Room Service |
+| [`docs/api-specs/bookingservie.yml`](docs/api-specs/bookingservie.yml) | OpenAPI spec — Booking Service |
+| [`docs/api-specs/paymentservice.yml`](docs/api-specs/paymentservice.yml) | OpenAPI spec — Payment Service |

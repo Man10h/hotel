@@ -25,7 +25,7 @@ public class FilterChainConfig {
             .addFilterBefore(jwtTokenFilter, UsernamePasswordAuthenticationFilter.class)
             .authorizeHttpRequests(
                 request -> request
-                    .requestMatchers("/payment/callback").permitAll()
+                    .requestMatchers("/payment/callback", "/payment/vnpay-ipn", "/payment/txn/**").permitAll()
                     .anyRequest().authenticated()
             );
         return http.build();

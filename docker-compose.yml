@@ -107,12 +107,12 @@ services:
       SPRING_DATASOURCE_USERNAME: root
       SPRING_DATASOURCE_PASSWORD: Manh2004
       KAFKA_SERVERS: kafka:9092
-      VNPAY_TMN_CODE: 8LSWIO6T
-      VNPAY_HASH_SECRET: SWYK4UXY9BKQJGWBY5NEQ4ADKONJI79W
+      VNPAY_TMN_CODE: 9W8GEYT9
+      VNPAY_HASH_SECRET: Z90BVI93M0HH605JH3U2XERO19TV871B
       VNPAY_PAYMENT_URL: https://sandbox.vnpayment.vn/paymentv2/vpcpay.html
       VNPAY_QUERY_URL: https://sandbox.vnpayment.vn/merchant_webapi/api/transaction
-      VNPAY_RETURN_URL: https://e720-118-70-185-240.ngrok-free.app/payment/callback
-      VNPAY_IPN_URL: https://e720-118-70-185-240.ngrok-free.app/payment/vnpay-ipn
+      VNPAY_RETURN_URL: http://localhost:3000/payment/result
+      VNPAY_IPN_URL: https://35e9-118-70-185-240.ngrok-free.app/payment/vnpay-ipn
       VNPAY_EXPIRE_MINUTES: 15
       TZ: Asia/Ho_Chi_Minh
     networks:

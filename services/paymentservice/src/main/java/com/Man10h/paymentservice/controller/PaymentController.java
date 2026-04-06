@@ -1,6 +1,8 @@
 package com.Man10h.paymentservice.controller;
 
 import com.Man10h.paymentservice.model.request.CheckoutRequest;
+import com.Man10h.paymentservice.model.response.PaymentResultResponse;
+import com.Man10h.paymentservice.model.response.VnPayIpnResponse;
 import com.Man10h.paymentservice.service.PaymentService;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
@@ -26,10 +28,19 @@ public class PaymentController {
         return ResponseEntity.ok(paymentService.checkout(userId, checkoutRequest.bookingId(), request));
     }
 
+    @GetMapping("/vnpay-ipn")
+    public ResponseEntity<VnPayIpnResponse> vnpayIpn(@RequestParam Map<String, String> params) {
+        return ResponseEntity.ok(paymentService.handleIpn(params));
+    }
+
+    // Keep legacy callback path to avoid breaking old VNPay config.
     @GetMapping("/callback")
-    public ResponseEntity<?> callback(@AuthenticationPrincipal String userId,
-                                      @RequestParam Map<String, String> params) {
-        paymentService.callback(params);
-        return ResponseEntity.ok().build();
+    public ResponseEntity<VnPayIpnResponse> callback(@RequestParam Map<String, String> params) {
+        return ResponseEntity.ok(paymentService.handleIpn(params));
+    }
+
+    @GetMapping("/txn/{txnRef}")
+    public ResponseEntity<PaymentResultResponse> getPaymentResult(@PathVariable String txnRef) {
+        return ResponseEntity.ok(paymentService.getPaymentResult(txnRef));
     }
 }

@@ -1,0 +1,96 @@
+# ============================================
+# Payment Service — OpenAPI 3.0 Specification
+# ============================================
+openapi: 3.0.3
+info:
+  title: Payment Service API
+  description: |
+    API specification for Payment Service.
+    Handles payment checkout and gateway callbacks (e.g. VNPay).
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8083
+    description: Local development
+
+paths:
+  /payment/checkout:
+    post:
+      summary: Initiate payment checkout for a booking
+      operationId: checkout
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckoutRequest'
+      responses:
+        '200':
+          description: Payment URL returned
+          content:
+            application/json:
+              schema:
+                type: string
+                example: "https://sandbox.vnpayment.vn/paymentv2/vpcpay.html?vnp_Amount=..."
+        '400':
+          description: Invalid booking ID or request
+        '403':
+          description: Forbidden — ROLE_USER required
+
+  /payment/callback:
+    get:
+      summary: Payment gateway callback
+      operationId: paymentCallback
+      description: |
+        Webhook-style callback invoked by the payment gateway (e.g. VNPay)
+        after a transaction completes. Query params are gateway-specific.
+      parameters:
+        - name: vnp_TxnRef
+          in: query
+          schema:
+            type: string
+          description: Transaction reference (booking ID)
+        - name: vnp_ResponseCode
+          in: query
+          schema:
+            type: string
+          description: Gateway response code (00 = success)
+        - name: vnp_SecureHash
+          in: query
+          schema:
+            type: string
+          description: HMAC signature for request validation
+        - name: vnp_Amount
+          in: query
+          schema:
+            type: string
+          description: Transaction amount (in VND × 100)
+        - name: vnp_OrderInfo
+          in: query
+          schema:
+            type: string
+      responses:
+        '200':
+          description: Callback processed successfully
+        '400':
+          description: Invalid or tampered callback
+
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+
+  schemas:
+    CheckoutRequest:
+      type: object
+      required:
+        - bookingId
+      properties:
+        bookingId:
+          type: integer
+          format: int64
+          example: 42
